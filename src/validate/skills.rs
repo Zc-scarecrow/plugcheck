@@ -15,6 +15,9 @@ pub struct Frontmatter {
 
 impl Frontmatter {
     pub fn parse(content: &str) -> Option<Self> {
+        // A BOM written by a Windows editor would otherwise hide the opening
+        // fence and make valid frontmatter look malformed.
+        let content = crate::validate::strip_bom(content);
         let mut lines = content.lines();
         if lines.next().is_none_or(|l| l.trim() != "---") {
             return None;
@@ -152,6 +155,14 @@ mod tests {
         let fm = Frontmatter::parse(content).unwrap();
         assert_eq!(fm.get("name"), Some("deploy"));
         assert_eq!(fm.get("description"), Some("Deploys the app"));
+    }
+
+    #[test]
+    fn accepts_utf8_bom_before_first_fence() {
+        let content = "\u{feff}---\nname: deploy\ndescription: ships it\n---\n\nBody.\n";
+        let fm = Frontmatter::parse(content).expect("BOM must not hide the opening fence");
+        assert_eq!(fm.get("name"), Some("deploy"));
+        assert_eq!(fm.get("description"), Some("ships it"));
     }
 
     #[test]

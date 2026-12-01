@@ -3,6 +3,8 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 
+use crate::validate::strip_bom;
+
 /// Self-declared compatibility overview derived from a plugin manifest.
 ///
 /// No external client database is bundled: the report shows which clients a
@@ -29,7 +31,7 @@ fn read_json(path: &Path) -> Result<Value, String> {
             path.file_name().unwrap().to_string_lossy()
         )
     })?;
-    serde_json::from_str(&text).map_err(|e| {
+    serde_json::from_str(strip_bom(&text)).map_err(|e| {
         format!(
             "invalid JSON in {}: {}",
             path.file_name().unwrap().to_string_lossy(),
@@ -144,6 +146,16 @@ mod tests {
         assert!(report.clients.is_empty());
         assert_eq!(report.diagnostics.len(), 2);
         assert!(render_human(&report).contains("warning:"));
+    }
+
+    #[test]
+    fn accepts_manifest_with_utf8_bom() {
+        let tmp = setup(&[(
+            "plugin.json",
+            "\u{feff}{\"name\":\"demo\",\"extensions\":{\"com.acme.client\":{}}}",
+        )]);
+        let report = check_compat(tmp.path()).expect("BOM must not break the manifest");
+        assert_eq!(report.clients, vec!["com.acme.client"]);
     }
 
     #[test]

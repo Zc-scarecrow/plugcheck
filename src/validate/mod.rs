@@ -7,6 +7,16 @@ use std::path::Path;
 
 use crate::report::{Diagnostic, Report};
 
+/// Strip a leading UTF-8 byte-order mark.
+///
+/// Windows editors (Notepad, some IDEs) save JSON manifests with a BOM. The
+/// BOM is not part of the document, so it must be removed before parsing;
+/// otherwise the first character looks invalid and every field is reported as
+/// malformed.
+pub fn strip_bom(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
+}
+
 /// Validate a plugin directory against Agent Plugins 1.0.
 ///
 /// Returns `(report, skills_checked)`.
@@ -24,7 +34,7 @@ pub fn check_plugin_dir(root: &Path) -> (Report, usize) {
     // plugin.json is required.
     let plugin_path = root.join("plugin.json");
     let plugin_value = match fs::read_to_string(&plugin_path) {
-        Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(text) => match serde_json::from_str::<serde_json::Value>(strip_bom(&text)) {
             Ok(v) => Some(v),
             Err(err) => {
                 report.push(Diagnostic::error(
@@ -60,7 +70,7 @@ pub fn check_plugin_dir(root: &Path) -> (Report, usize) {
     }
     if mcp_path.exists() {
         match fs::read_to_string(&mcp_path) {
-            Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(text) => match serde_json::from_str::<serde_json::Value>(strip_bom(&text)) {
                 Ok(v) => mcp::check_mcp_json(&mut report, &v, plugin_version.as_deref()),
                 Err(err) => {
                     report.push(Diagnostic::error(

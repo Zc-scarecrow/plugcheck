@@ -420,6 +420,42 @@ fn new_with_template_substitutes_name() {
 }
 
 #[test]
+fn bom_prefixed_manifests_and_skills_are_accepted() {
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(
+        tmp.path().join("plugin.json"),
+        "\u{feff}{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\",\"name\":\"test-plugin\"}",
+    )
+    .unwrap();
+    fs::write(
+        tmp.path().join("mcp.json"),
+        "\u{feff}{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/mcp.schema.json\",\"mcpServers\":{\"s\":{\"type\":\"stdio\",\"command\":\"./bin/s\"}}}",
+    )
+    .unwrap();
+    let skill_dir = tmp.path().join("skills").join("ok");
+    fs::create_dir_all(&skill_dir).unwrap();
+    fs::write(
+        skill_dir.join("SKILL.md"),
+        "\u{feff}---\nname: ok\ndescription: fine\n---\n",
+    )
+    .unwrap();
+
+    let out = run(&["check"], tmp.path());
+    assert!(
+        out.status.success(),
+        "BOM-prefixed plugin must validate, got: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.contains("invalid JSON"), "output: {}", stdout);
+    assert!(
+        !stdout.contains("malformed frontmatter"),
+        "output: {}",
+        stdout
+    );
+}
+
+#[test]
 fn compat_reports_transports() {
     let tmp = tempfile::tempdir().unwrap();
     write_valid_plugin(tmp.path());
