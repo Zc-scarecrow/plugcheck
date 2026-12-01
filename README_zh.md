@@ -20,15 +20,22 @@ GitHub Copilot、ChatGPT & Codex、Kiro 等所有实现 Agent Plugins 1.0 标准
 
 ### 预编译二进制
 
-从 [Releases](https://github.com/Zc-scarecrow/plugcheck/releases) 下载对应平台的二进制，或使用：
+从 [Releases](https://github.com/Zc-scarecrow/plugcheck/releases) 下载对应平台的压缩包，
+解压后把 `plugcheck` 放入 `PATH` 即可。
+
+### 使用 Cargo 安装
+
+需要 Rust 1.85 或更高版本。`plugcheck` 尚未发布到 crates.io，因此直接从仓库安装：
 
 ```sh
-cargo install plugcheck
+cargo install --git https://github.com/Zc-scarecrow/plugcheck
 ```
 
-### 从源码安装
+### 从本地克隆安装
 
 ```sh
+git clone https://github.com/Zc-scarecrow/plugcheck
+cd plugcheck
 cargo install --path .
 ```
 
@@ -104,6 +111,12 @@ plugcheck watch my-plugin --interval 2
 plugcheck compat my-plugin --format json
 ```
 
+指定目标目录创建插件：
+
+```sh
+plugcheck new my-plugin --dir ./plugins/my-plugin
+```
+
 从本地模板目录创建插件（文本文件中可用 `{{name}}` 占位符）：
 
 ```sh
@@ -126,11 +139,14 @@ plugcheck new my-plugin --template ./templates/basic
 在任意 CI 系统中直接运行 CLI：
 
 ```yaml
+- name: Install plugcheck
+  run: cargo install --git https://github.com/Zc-scarecrow/plugcheck
 - name: Validate plugin
-  run: |
-    cargo install plugcheck
-    plugcheck check --format json
+  run: plugcheck check --format json
 ```
+
+从 Releases 下载预编译二进制并加入 `PATH` 会比在 CI 中编译更快。
+退出码 `0` 表示插件有效。
 
 ## 为什么做 plugcheck？
 

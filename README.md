@@ -21,16 +21,24 @@ Agent Plugins 1.0 standard.
 
 ### Prebuilt binaries
 
-Download the latest binary for your platform from
-[Releases](https://github.com/Zc-scarecrow/plugcheck/releases), or install with:
+Download the archive for your platform from
+[Releases](https://github.com/Zc-scarecrow/plugcheck/releases), unpack it, and put
+the `plugcheck` binary on your `PATH`.
+
+### With Cargo
+
+Requires Rust 1.85 or newer. `plugcheck` is not published on crates.io yet, so
+install it straight from the repository:
 
 ```sh
-cargo install plugcheck
+cargo install --git https://github.com/Zc-scarecrow/plugcheck
 ```
 
-### From source
+### From a local clone
 
 ```sh
+git clone https://github.com/Zc-scarecrow/plugcheck
+cd plugcheck
 cargo install --path .
 ```
 
@@ -107,6 +115,12 @@ Inspect self-declared client targets and MCP transports:
 plugcheck compat my-plugin --format json
 ```
 
+Scaffold into an explicit directory:
+
+```sh
+plugcheck new my-plugin --dir ./plugins/my-plugin
+```
+
 Start from a local template directory (text files may contain `{{name}}`):
 
 ```sh
@@ -129,11 +143,14 @@ by `plugcheck new demo-plugin` and is re-validated on every CI run.
 Run the CLI directly in any CI system:
 
 ```yaml
+- name: Install plugcheck
+  run: cargo install --git https://github.com/Zc-scarecrow/plugcheck
 - name: Validate plugin
-  run: |
-    cargo install plugcheck
-    plugcheck check --format json
+  run: plugcheck check --format json
 ```
+
+Downloading the prebuilt binary from Releases and putting it on `PATH` is faster
+than compiling inside CI. The exit code is `0` only when the plugin is valid.
 
 ## Why plugcheck?
 

@@ -25,14 +25,23 @@ MCP 版本不一致等）才会让退出码变成 1。
 Linux（x86_64 / aarch64）、macOS（x86_64 / aarch64）、Windows（x86_64）。
 发布包在每次 tag 推送时由 GitHub Actions 自动构建，可从 Releases 下载。
 
+## 如何安装？plugcheck 在 crates.io 上吗？
+
+有三种方式：从 Releases 下载预编译二进制（最快）、
+`cargo install --git https://github.com/Zc-scarecrow/plugcheck`，
+或克隆仓库后 `cargo install --path .`。目前**尚未发布到 crates.io**，
+所以 `cargo install plugcheck` 会报错找不到 crate。
+
 ## 怎么在 CI 中使用？
 
 ```yaml
+- name: Install plugcheck
+  run: cargo install --git https://github.com/Zc-scarecrow/plugcheck
 - name: Validate plugin
-  run: |
-    cargo install plugcheck
-    plugcheck check --format json
+  run: plugcheck check --format json
 ```
+
+从 Releases 下载预编译二进制并加入 `PATH` 会比在 CI 中编译更快。
 
 退出码 `0` 表示没有 error，可直接作为流水线门禁。
 
