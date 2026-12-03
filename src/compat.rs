@@ -13,6 +13,7 @@ use crate::validate::strip_bom;
 #[derive(Debug, Serialize)]
 pub struct CompatReport {
     pub tool: &'static str,
+    pub version: &'static str,
     pub clients: Vec<String>,
     pub transports: Vec<String>,
     pub diagnostics: Vec<Diagnostic>,
@@ -73,12 +74,14 @@ pub fn check_compat(root: &Path) -> Result<CompatReport, String> {
         })
     };
     if clients.is_empty() {
-        warn("no target clients declared under `extensions`");
+        if transports.is_empty() {
+            warn("no target clients declared under `extensions`");
+        } else {
+            warn("MCP transports are used but no target clients are declared under `extensions`");
+        }
     }
     if transports.is_empty() {
         warn("no MCP transports declared (mcp.json is missing or has no servers)");
-    } else if clients.is_empty() {
-        warn("MCP transports are used but no target clients are declared");
     }
     for kind in &transports {
         if !matches!(kind.as_str(), "stdio" | "streamable-http" | "sse") {
@@ -88,18 +91,29 @@ pub fn check_compat(root: &Path) -> Result<CompatReport, String> {
 
     Ok(CompatReport {
         tool: "plugcheck",
+        version: env!("CARGO_PKG_VERSION"),
         clients,
         transports,
         diagnostics,
     })
 }
 
+/// Join a list for display, spelling out the empty case instead of leaving
+/// a dangling label.
+fn joined(items: &[String]) -> String {
+    if items.is_empty() {
+        "(none)".to_string()
+    } else {
+        items.join(", ")
+    }
+}
+
 pub fn render_human(report: &CompatReport) -> String {
     let mut out = String::new();
-    out.push_str(&format!("compat: clients: {}\n", report.clients.join(", ")));
+    out.push_str(&format!("compat: clients: {}\n", joined(&report.clients)));
     out.push_str(&format!(
         "compat: mcp transports: {}\n",
-        report.transports.join(", ")
+        joined(&report.transports)
     ));
     for d in &report.diagnostics {
         out.push_str(&format!("{}: {}\n", d.severity, d.message));
@@ -146,6 +160,43 @@ mod tests {
         assert!(report.clients.is_empty());
         assert_eq!(report.diagnostics.len(), 2);
         assert!(render_human(&report).contains("warning:"));
+    }
+
+    #[test]
+    fn missing_clients_with_transports_warns_once() {
+        let tmp = setup(&[
+            ("plugin.json", r#"{"name":"demo"}"#),
+            (
+                "mcp.json",
+                r#"{"mcpServers":{"a":{"type":"stdio","command":"./bin/s"}}}"#,
+            ),
+        ]);
+        let report = check_compat(tmp.path()).unwrap();
+        assert_eq!(report.diagnostics.len(), 1, "{:?}", report.diagnostics);
+        assert!(
+            report.diagnostics[0]
+                .message
+                .contains("MCP transports are used"),
+            "{:?}",
+            report.diagnostics
+        );
+    }
+
+    #[test]
+    fn human_output_marks_empty_lists_as_none() {
+        let tmp = setup(&[("plugin.json", r#"{"name":"demo"}"#)]);
+        let report = check_compat(tmp.path()).unwrap();
+        let out = render_human(&report);
+        assert!(out.contains("clients: (none)"), "{}", out);
+        assert!(out.contains("mcp transports: (none)"), "{}", out);
+    }
+
+    #[test]
+    fn reports_tool_and_version() {
+        let tmp = setup(&[("plugin.json", PLUGIN)]);
+        let report = check_compat(tmp.path()).unwrap();
+        assert_eq!(report.tool, "plugcheck");
+        assert_eq!(report.version, env!("CARGO_PKG_VERSION"));
     }
 
     #[test]
