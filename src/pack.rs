@@ -3,6 +3,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::ignore::is_ignored;
+
 /// Result of a successful pack operation.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Packed {
@@ -62,10 +64,6 @@ fn put32(out: &mut Vec<u8>, value: u32) {
     out.extend_from_slice(&value.to_le_bytes());
 }
 
-fn skipped(name: &str) -> bool {
-    name == ".git" || name == "target" || name == "node_modules" || name.ends_with(".log")
-}
-
 fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
     let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
     entries.sort_by_key(|e| e.file_name());
@@ -73,7 +71,7 @@ fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
         let path = entry.path();
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if skipped(&name) {
+        if is_ignored(&name) {
             continue;
         }
         if path.is_dir() {
@@ -219,6 +217,9 @@ mod tests {
         fs::write(root.join("skills/example/SKILL.md"), "---\nname: x\n---\n").unwrap();
         fs::create_dir_all(root.join(".git")).unwrap();
         fs::write(root.join(".git/config"), "secret").unwrap();
+        fs::create_dir_all(root.join("node_modules/dep")).unwrap();
+        fs::write(root.join("node_modules/dep/index.js"), "junk").unwrap();
+        fs::write(root.join("build.log"), "noise").unwrap();
 
         let out = tmp.path().join("plugin.zip");
         let packed = pack_plugin(&root, &out).unwrap();

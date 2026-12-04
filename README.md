@@ -103,7 +103,8 @@ and `*.log` are excluded; the archive is uncompressed and reproducible):
 plugcheck pack my-plugin -o my-plugin.zip
 ```
 
-Re-check automatically while developing (polls every 2 seconds by default):
+Re-check automatically while developing (polls every 2 seconds by default; `.git`,
+`target`, `node_modules` and `*.log` are ignored, so log output never retriggers a check):
 
 ```sh
 plugcheck watch my-plugin --interval 2
@@ -121,7 +122,8 @@ Scaffold into an explicit directory:
 plugcheck new my-plugin --dir ./plugins/my-plugin
 ```
 
-Start from a local template directory (text files may contain `{{name}}`):
+Start from a local template directory (text files may contain `{{name}}`; `.git`,
+`target`, `node_modules` and `*.log` are skipped):
 
 ```sh
 plugcheck new my-plugin --template ./templates/basic

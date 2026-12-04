@@ -2,6 +2,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use crate::ignore::is_ignored;
 use crate::validate::plugin::{SCHEMA_URL_PREFIX, SPEC_VERSION, validate_name};
 
 /// Errors that can occur while scaffolding a new plugin.
@@ -150,7 +151,8 @@ pub fn scaffold(name: &str, dir: &Path) -> Result<(), ScaffoldError> {
 /// Scaffold from a local template directory.
 ///
 /// Text files may contain `{{name}}` placeholders, replaced by the plugin
-/// name. Non-UTF-8 files are copied verbatim. `.git` and `target` are skipped.
+/// name. Non-UTF-8 files are copied verbatim. `.git`, `target`, `node_modules`
+/// and `*.log` are skipped.
 pub fn scaffold_from_template(
     name: &str,
     dir: &Path,
@@ -179,7 +181,7 @@ fn copy_template(src: &Path, dst: &Path, name: &str) -> io::Result<()> {
         let from = entry.path();
         let file_name = entry.file_name();
         let file_name = file_name.to_string_lossy();
-        if file_name == ".git" || file_name == "target" {
+        if is_ignored(file_name.as_ref()) {
             continue;
         }
         let to = dst.join(entry.file_name());
@@ -219,6 +221,10 @@ mod tests {
         fs::write(template.join("skills/hello/SKILL.md"), "name: {{name}}").unwrap();
         fs::create_dir_all(template.join(".git")).unwrap();
         fs::write(template.join(".git/config"), "skip").unwrap();
+        fs::create_dir_all(template.join("node_modules/dep")).unwrap();
+        fs::write(template.join("node_modules/dep/index.js"), "skip").unwrap();
+        fs::write(template.join("install.log"), "skip").unwrap();
+        fs::write(template.join("catalog.log.md"), "keep {{name}}").unwrap();
 
         let target = tmp.path().join("out");
         scaffold_from_template("demo-plugin", &target, &template).unwrap();
@@ -231,6 +237,12 @@ mod tests {
             "name: demo-plugin"
         );
         assert!(!target.join(".git").exists());
+        assert!(!target.join("node_modules").exists());
+        assert!(!target.join("install.log").exists());
+        assert_eq!(
+            fs::read_to_string(target.join("catalog.log.md")).unwrap(),
+            "keep demo-plugin"
+        );
     }
 
     #[test]

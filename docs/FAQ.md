@@ -59,6 +59,8 @@ Linux（x86_64 / aarch64）、macOS（x86_64 / aarch64）、Windows（x86_64）�
 ## `plugcheck watch` 是怎么检测变更的？
 
 默认每 2 秒轮询一次目录下所有文件的修改时间与大小（可用 `--interval` 调整）。
+与 `plugcheck pack` 一样，会忽略 `.git`、`target`、`node_modules` 与 `*.log`，
+因此写日志不会触发重新校验。
 采用轮询是为了不引入额外的文件系统监听依赖，保持单一静态二进制。
 按 `Ctrl-C` 停止。
 
@@ -72,6 +74,7 @@ Linux（x86_64 / aarch64）、macOS（x86_64 / aarch64）、Windows（x86_64）�
 
 可以。`plugcheck new my-plugin --template ./my-template` 会从本地目录复制，
 文本文件中的 `{{name}}` 会被替换为插件名；二进制文件原样复制。
+`.git`、`target`、`node_modules` 与 `*.log` 不会被复制。
 
 ## 如何贡献？
 

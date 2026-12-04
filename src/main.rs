@@ -1,5 +1,6 @@
 mod cli;
 mod compat;
+mod ignore;
 mod pack;
 mod report;
 mod scaffold;

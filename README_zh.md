@@ -99,7 +99,8 @@ plugcheck check --format json
 plugcheck pack my-plugin -o my-plugin.zip
 ```
 
-开发时自动重新校验（默认每 2 秒轮询一次）：
+开发时自动重新校验（默认每 2 秒轮询一次；忽略 `.git`、`target`、`node_modules`
+与 `*.log`，因此日志输出不会触发重检）：
 
 ```sh
 plugcheck watch my-plugin --interval 2
@@ -117,7 +118,8 @@ plugcheck compat my-plugin --format json
 plugcheck new my-plugin --dir ./plugins/my-plugin
 ```
 
-从本地模板目录创建插件（文本文件中可用 `{{name}}` 占位符）：
+从本地模板目录创建插件（文本文件中可用 `{{name}}` 占位符；`.git`、`target`、
+`node_modules` 与 `*.log` 会被跳过）：
 
 ```sh
 plugcheck new my-plugin --template ./templates/basic

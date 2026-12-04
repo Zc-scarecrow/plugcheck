@@ -5,18 +5,16 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-type Fingerprint = BTreeMap<PathBuf, (SystemTime, u64)>;
+use crate::ignore::is_ignored;
 
-fn should_skip(name: &str) -> bool {
-    name == ".git" || name == "target" || name == "node_modules"
-}
+type Fingerprint = BTreeMap<PathBuf, (SystemTime, u64)>;
 
 fn scan(dir: &Path, out: &mut Fingerprint) -> io::Result<()> {
     for entry in fs::read_dir(dir)?.filter_map(Result::ok) {
         let path = entry.path();
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if should_skip(&name) {
+        if is_ignored(&name) {
             continue;
         }
         if path.is_dir() {
@@ -80,7 +78,22 @@ mod tests {
         fs::write(tmp.path().join(".git/config"), "x").unwrap();
         fs::create_dir_all(tmp.path().join("target")).unwrap();
         fs::write(tmp.path().join("target/out"), "x").unwrap();
+        fs::create_dir_all(tmp.path().join("node_modules/dep")).unwrap();
+        fs::write(tmp.path().join("node_modules/dep/index.js"), "x").unwrap();
+        fs::write(tmp.path().join("debug.log"), "noise").unwrap();
         fs::write(tmp.path().join("plugin.json"), "{}").unwrap();
         assert_eq!(fingerprint(tmp.path()).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn rewriting_a_log_file_does_not_retrigger_check() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::write(tmp.path().join("plugin.json"), "{}").unwrap();
+        let log = tmp.path().join("plugin.log");
+        fs::write(&log, "first").unwrap();
+        let before = fingerprint(tmp.path()).unwrap();
+        fs::write(&log, "second, longer").unwrap();
+        let after = fingerprint(tmp.path()).unwrap();
+        assert_eq!(before, after, "log churn must not wake the watcher");
     }
 }
